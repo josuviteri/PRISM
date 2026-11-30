@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRISM · Difusión con guiado</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/black.min.css">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #181b24;
+      --line: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #9aa1b2;
+      --f1: #5aa9ff;   /* Fase 1 · U-Net */
+      --f2: #f2a541;   /* Fase 2 · U-Net + CFG */
+      --f3: #b07cff;   /* Fase 3 · DiT + CFG */
+      --ok: #4fd18b;
+      --r-background-color: var(--bg);
+      --r-main-color: var(--text);
+      --r-heading-color: #ffffff;
+      --r-main-font-size: 30px;
+      --r-heading-font-weight: 700;
+      --r-heading-text-transform: none;
+      --r-link-color: var(--f1);
+    }
+    .reveal { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .reveal h1, .reveal h2, .reveal h3 { font-family: inherit; letter-spacing: -0.01em; }
+    .reveal h2 { font-size: 1.6em; margin-bottom: 0.6em; }
+    .reveal .kicker { color: var(--muted); font-size: 0.55em; text-transform: uppercase; letter-spacing: 0.14em; margin: 0 0 0.2em; }
+    .reveal .muted { color: var(--muted); }
+    .reveal .small { font-size: 0.65em; }
+    .reveal .tiny { font-size: 0.5em; }
+    .reveal code { background: var(--panel); padding: 0.05em 0.3em; border-radius: 4px; font-size: 0.9em; }
+
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; text-align: left; }
+    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; text-align: left; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.7em 0.9em; }
+    .card h3 { font-size: 0.85em; margin: 0 0 0.4em; }
+    .card p, .card li { font-size: 0.62em; line-height: 1.4; margin: 0.2em 0; }
+    .card ul { margin: 0 0 0 1em; }
+    .card.f1 { border-top: 4px solid var(--f1); }
+    .card.f2 { border-top: 4px solid var(--f2); }
+    .card.f3 { border-top: 4px solid var(--f3); }
+    .tag { display: inline-block; font-size: 0.5em; font-weight: 700; padding: 0.15em 0.6em; border-radius: 999px; color: #0f1117; margin-bottom: 0.4em; }
+    .tag.f1 { background: var(--f1); } .tag.f2 { background: var(--f2); } .tag.f3 { background: var(--f3); }
+
+    /* Portada */
+    .cover { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1em; align-items: center; text-align: left; }
+    .cover h1 { font-size: 2.6em; margin: 0; background: linear-gradient(90deg, var(--f1), var(--f2), var(--f3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cover .sub { font-size: 0.85em; color: var(--text); margin: 0.3em 0 0.8em; }
+    .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
+    .samples img { width: 100%; margin: 0; border-radius: 8px; }
+
+    /* Difusión: cadena forward / reverse */
+    .chain { display: flex; align-items: center; justify-content: center; gap: 0.4em; margin: 0.4em 0 0.2em; }
+    .chain .node { width: 3.2em; height: 3.2em; border-radius: 10px; display: grid; place-items: center; font-size: 0.6em; font-weight: 700; border: 1px solid var(--line); }
+    .chain .arrow { color: var(--muted); font-size: 0.8em; }
+    .flow { display: flex; justify-content: space-between; font-size: 0.5em; color: var(--muted); max-width: 26em; margin: 0 auto; }
+    .flow .fwd { color: var(--f1); } .flow .rev { color: var(--ok); }
+
+    /* Timeline */
+    .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; text-align: left; position: relative; }
+    .footer-note { margin-top: 0.9em; font-size: 0.5em; color: var(--muted); }
+
+    /* Tabla de resultados */
+    .results { font-size: 0.52em; margin: 0 auto; border-collapse: collapse; }
+    .reveal table.results th, .reveal table.results td { border-bottom: 1px solid var(--line); padding: 0.35em 0.8em; }
+    .reveal table.results th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.05em; }
+    .results td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .results tr.group td { color: var(--muted); font-style: italic; padding-top: 0.7em; }
+    .results tr.ref td { color: var(--muted); }
+    .results td code { background: none; padding: 0; }
+    .results .best { color: var(--ok); font-weight: 700; }
+    .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; margin-right: 0.4em; }
+    .dot.f1 { background: var(--f1); } .dot.f2 { background: var(--f2); } .dot.f3 { background: var(--f3); }
+
+    .app-layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1em; align-items: center; }
+    .reveal img.screenshot { margin: 0; width: 100%; max-height: 500px; aspect-ratio: 1 / 1; object-fit: cover; object-position: center; border-radius: 12px; border: 1px solid var(--line); }
+    .sample-grid figure { margin: 0; text-align: center; }
+    .reveal .sample-grid img { margin: 0; width: 100%; max-height: 380px; object-fit: contain; border-radius: 8px; image-rendering: pixelated; }
+    .sample-grid figcaption { font-size: 0.6em; margin-top: 0.3em; }
+    .placeholder { border: 2px dashed var(--line); border-radius: 12px; display: grid; place-items: center; color: var(--muted); font-size: 0.5em; aspect-ratio: 16 / 10; }
+    .mock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.6em; font-size: 0.55em; text-align: left; }
+    .mock .row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 0.3em 0; }
+    .mock .row span:last-child { color: var(--f2); font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- 1 · Portada -->
+    <section>
+      <div class="cover">
+        <div>
+          <p class="kicker">Trabajo integrado</p>
+          <h1>PRISM</h1>
+          <p class="sub">Probabilistic Reverse-diffusion for Image Synthesis with Multimodal guidance<br>
+            <span class="muted small">DDPM · DDIM · Classifier-Free Guidance · DiT</span></p>
+          <p class="small muted">MNIST &amp; CIFAR-10</p>
+        </div>
+        <div class="samples">
+          <img src="../assets/readme-banner-mnist.png" alt="Muestras generadas de MNIST">
+          <img src="../assets/readme-banner-cifar10.png" alt="Muestras generadas de CIFAR-10">
+        </div>
+      </div>
+      <aside class="notes">
+        Presentación de PRISM: replicamos modelos de difusión, les añadimos guiado por clase
+        y comparamos dos arquitecturas de denoiser. Las imágenes son muestras generadas por nuestros modelos.
+      </aside>
+    </section>
+
+    <!-- 2 · Objetivo -->
+    <section>
+      <p class="kicker">1 · Contexto</p>
+      <h2>Objetivo del proyecto</h2>
+      <p class="small">Investigar, comprender e implementar modelos generativos basados en difusión
+        y técnicas para <strong>guiar</strong> la generación de imágenes.</p>
+      <div class="cols-3" style="margin-top:0.8em">
+        <div class="card f1"><span class="tag f1">Replicar</span><h3>DDPM + DDIM</h3><p>Generar imágenes a partir de ruido y acelerar el muestreo.</p></div>
+        <div class="card f2"><span class="tag f2">Guiar</span><h3>Classifier-Free Guidance</h3><p>Elegir qué clase se genera y con cuánta fuerza.</p></div>
+        <div class="card f3"><span class="tag f3">Escalar</span><h3>Diffusion Transformer</h3><p>Sustituir el backbone U-Net por un Transformer.</p></div>
+      </div>
+      <aside class="notes">
+        Tres objetivos encadenados: replicar DDPM y DDIM, añadir guiado sin clasificador externo,
+        y probar un backbone tipo Transformer en lugar de la U-Net clásica.
+      </aside>
+    </section>
+
+    <!-- 3 · DDPM + DDIM -->
+    <section>
+      <p class="kicker">1 · Fundamentos (1/2)</p>
+      <h2>DDPM y DDIM</h2>
+      <div class="chain">
+        <div class="node" style="background:#24324a">x₀</div><span class="arrow">⇄</span>
+        <div class="node" style="background:#2b2f3a">x₁</div><span class="arrow">⇄</span>
+        <div class="node" style="background:#30333b">…</div><span class="arrow">⇄</span>
+        <div class="node" style="background:#3a3a3e">x<sub>t</sub></div><span class="arrow">⇄</span>
+        <div class="node" style="background:repeating-linear-gradient(45deg,#555 0 3px,#333 3px 6px)">x<sub>T</sub></div>
+      </div>
+      <div class="flow"><span class="rev">← inverso: la red predice el ruido ε y lo elimina</span><span class="fwd">directo: añade ruido gaussiano →</span></div>
+      <div class="cols" style="margin-top:0.8em">
+        <div class="card f1">
+          <h3>DDPM</h3>
+          <p>Entrenamiento: tomar una imagen, ensuciarla en un paso aleatorio <em>t</em> y aprender a predecir el ruido.</p>
+          <p>$$x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\varepsilon$$</p>
+          <p>Generación: partir de ruido puro y deshacerlo paso a paso (T = 1000 pasos).</p>
+        </div>
+        <div class="card f1">
+          <h3>DDIM</h3>
+          <p>Mismo modelo entrenado, <strong>otro muestreador</strong>.</p>
+          <p>Proceso determinista que <strong>salta pasos</strong>: de 1000 a decenas de iteraciones.</p>
+          <p>Resultado: muestreo mucho más rápido sin reentrenar.</p>
+        </div>
+      </div>
+      <aside class="notes">
+        DDPM aprende a quitar ruido: en entrenamiento ensucia imágenes y la red predice el ruido añadido.
+        Para generar se parte de ruido puro. DDIM reutiliza el mismo modelo pero recorre menos pasos,
+        así que genera mucho más rápido.
+      </aside>
+    </section>
+
+    <!-- 4 · CFG + DiT -->
+    <section>
+      <p class="kicker">1 · Fundamentos (2/2)</p>
+      <h2>Guiado y arquitectura</h2>
+      <div class="cols">
+        <div class="card f2">
+          <h3>Classifier-Free Guidance</h3>
+          <p>En entrenamiento se oculta la clase a veces → el modelo aprende a la vez la versión condicional y la incondicional (clase nula).</p>
+          <p>$$\hat\varepsilon = \varepsilon_\varnothing + w\,(\varepsilon_y - \varepsilon_\varnothing)$$</p>
+          <ul>
+            <li><strong>w = 0</strong>: incondicional · <strong>w = 1</strong>: condicional</li>
+            <li><strong>w &gt; 1</strong>: refuerza la clase (más fidelidad, menos diversidad)</li>
+          </ul>
+        </div>
+        <div class="card f3">
+          <h3>U-Net → Diffusion Transformer</h3>
+          <ul>
+            <li><strong>U-Net</strong>: convoluciones, codificador–decodificador multiescala con skip connections.</li>
+            <li><strong>DiT</strong>: la imagen se trocea en <em>patches</em> y se procesa con atención global.</li>
+            <li>Tiempo y clase entran por <strong>adaLN-Zero</strong>.</li>
+            <li>Escala de forma más predecible con tamaño y cómputo.</li>
+          </ul>
+        </div>
+      </div>
+      <aside class="notes">
+        CFG: el mismo modelo aprende con y sin clase. Al generar combinamos ambas predicciones
+        y la escala w controla cuánto empujamos hacia la clase pedida.
+        DiT cambia las convoluciones por un Transformer sobre patches, con condicionamiento adaLN-Zero.
+      </aside>
+    </section>
+
+    <!-- 5 · Plan de trabajo -->
+    <section>
+      <p class="kicker">2 · Metodología</p>
+      <h2>Plan de trabajo</h2>
+      <div class="timeline">
+        <div class="card f1 fragment">
+          <span class="tag f1">Fase 1</span><h3>U-Net sin guiado</h3>
+          <ul>
+            <li>DDPM en MNIST: entrenamiento corto → largo</li>
+            <li>Mismo proceso en CIFAR-10</li>
+            <li>Muestras cada 10 épocas</li>
+            <li>Evaluación final en test</li>
+          </ul>
+        </div>
+        <div class="card f2 fragment">
+          <span class="tag f2">Fase 2</span><h3>U-Net + CFG</h3>
+          <ul>
+            <li>Reentrenamiento en MNIST y CIFAR-10</li>
+            <li>Clase nula + dropout de condición</li>
+            <li>Generación guiada por clase</li>
+          </ul>
+        </div>
+        <div class="card f3 fragment">
+          <span class="tag f3">Fase 3</span><h3>DiT + CFG</h3>
+          <ul>
+            <li>Backbone U-Net → DiT</li>
+            <li>Un entrenamiento por dataset</li>
+            <li>FID / IS cada 50 épocas</li>
+          </ul>
+        </div>
+      </div>
+      <p class="footer-note">Todos los entrenamientos registrados en Weights &amp; Biases · hiperparámetros solo en <code>configs/</code></p>
+      <aside class="notes">
+        Fase 1: DDPM sin guiado con U-Net, primero MNIST corto y largo y luego CIFAR-10, generando muestras cada 10 épocas.
+        Fase 2: reentrenamos con CFG. Fase 3: cambiamos el backbone a DiT y añadimos métricas FID e IS durante el entrenamiento.
+      </aside>
+    </section>
+
+    <!-- 6 · Aplicativo -->
+    <section>
+      <p class="kicker">2 · Metodología</p>
+      <h2>Aplicativo web</h2>
+      <div class="app-layout">
+        <div class="mock">
+          <div class="row"><span>Checkpoint</span><span>EMA de W&amp;B</span></div>
+          <div class="row"><span>Muestreador</span><span>DDPM · DDIM</span></div>
+          <div class="row"><span>Clase</span><span>0 – 9</span></div>
+          <div class="row"><span>Escala w</span><span>1 = sin CFG</span></div>
+          <p class="muted" style="margin-top:0.6em">Genera un grid de muestras desde ruido x<sub>T</sub> y permite recorrer la trayectoria inversa paso a paso.</p>
+          <p class="muted"><code>python run.py --serve</code></p>
+        </div>
+        <img class="screenshot" src="../assets/web_app.png" alt="Captura del aplicativo web de PRISM generando aviones de CIFAR-10 con CFG">
+      </div>
+      <aside class="notes">
+        Desarrollamos una interfaz web que carga cualquier checkpoint y permite generar imágenes,
+        con o sin guiado, eligiendo clase, escala y muestreador. Además muestra cómo emerge la imagen
+        a lo largo del proceso inverso. En la captura: aviones de CIFAR-10 con CFG w=3.
+      </aside>
+    </section>
+
+    <!-- 7 · Métricas -->
+    <section>
+      <p class="kicker">3 · Evaluación</p>
+      <h2>Métricas</h2>
+      <div class="cols">
+        <div class="card">
+          <h3>FID · Fréchet Inception Distance <span class="muted">↓</span></h3>
+          <p>Distancia entre la distribución de <em>features</em> de imágenes reales y generadas.</p>
+          <p>Mide calidad <strong>y</strong> diversidad a la vez. Menor es mejor.</p>
+        </div>
+        <div class="card">
+          <h3>IS · Inception Score <span class="muted">↑</span></h3>
+          <p>Cada imagen debe clasificarse con seguridad (nitidez) y el conjunto cubrir muchas clases (diversidad).</p>
+          <p>No compara con datos reales. Mayor es mejor.</p>
+        </div>
+      </div>
+      <p class="footer-note">CIFAR-10 usa Inception-v3 · MNIST usa un clasificador MNIST propio → los valores <strong>no son comparables entre datasets</strong>.</p>
+      <aside class="notes">
+        FID compara estadísticas de features reales y generadas: menor es mejor.
+        IS premia imágenes reconocibles y variadas: mayor es mejor.
+        En MNIST usamos nuestro propio clasificador como extractor, así que solo comparamos dentro de cada dataset.
+      </aside>
+    </section>
+
+    <!-- 8 · Resultados -->
+    <section>
+      <p class="kicker">3 · Resultados</p>
+      <h2>Resultados</h2>
+      <table class="results">
+        <thead>
+          <tr><th style="text-align:left">Modelo</th><th class="num">Pasos</th><th>Test</th><th class="num">FID ↓</th><th class="num">IS ↑</th></tr>
+        </thead>
+        <tbody>
+          <tr class="ref"><td>DDPM original, CIFAR-10 (Ho et al., 2020)</td><td class="num">800k</td><td>completo</td><td class="num">3,17</td><td class="num">9,46</td></tr>
+          <tr class="group"><td colspan="5">MNIST</td></tr>
+          <tr><td><span class="dot f1"></span><code>mnist_ddpm_v0.2</code></td><td class="num">38,6k</td><td>completo</td><td class="num">31,34</td><td class="num best">2,14</td></tr>
+          <tr><td><span class="dot f2"></span><code>guided_mnist_ddpm_v0.1</code> (w=2)</td><td class="num">70,3k</td><td>completo</td><td class="num">34,10</td><td class="num">2,13</td></tr>
+          <tr><td><span class="dot f3"></span><code>guided_dit_mnist_ddpm_v0.1</code> (w=3)</td><td class="num">84,2k</td><td>subset 2k*</td><td class="num best">28,36</td><td class="num">2,11</td></tr>
+          <tr class="group"><td colspan="5">CIFAR-10</td></tr>
+          <tr><td><span class="dot f1"></span><code>cifar_ddpm_v0.3</code></td><td class="num">45,7k</td><td>completo</td><td class="num">41,24</td><td class="num">6,94</td></tr>
+          <tr><td><span class="dot f2"></span><code>guided_cifar_ddpm_v0.1</code> (w=2)</td><td class="num">52,7k</td><td>completo</td><td class="num best">36,04</td><td class="num best">8,28</td></tr>
+          <tr><td><span class="dot f3"></span><code>guided_dit_cifar10_ddpm_v0.1</code> (w=3)</td><td class="num">52,6k</td><td>subset 2k*</td><td class="num">66,88</td><td class="num">6,28</td></tr>
+        </tbody>
+      </table>
+      <p class="footer-note">
+        <span class="dot f1"></span>U-Net &nbsp; <span class="dot f2"></span>U-Net + CFG &nbsp; <span class="dot f3"></span>DiT + CFG &nbsp;·&nbsp;
+        * evaluado sobre un subconjunto estratificado de 2k muestras: el FID queda sesgado al alza respecto al test completo.
+      </p>
+      <aside class="notes">
+        Lejos del DDPM original, que entrenó 800k pasos frente a nuestros ~50k.
+        En CIFAR-10, CFG mejora claramente: FID de 41 a 36 e IS de 6,9 a 8,3.
+        En MNIST el DiT obtiene el mejor FID; en CIFAR-10 queda por detrás con este presupuesto de pasos,
+        aunque su FID está medido sobre 2k muestras, lo que lo penaliza.
+      </aside>
+    </section>
+
+    <!-- 8b · Muestras -->
+    <section>
+      <p class="kicker">3 · Resultados</p>
+      <h2>Muestras generadas · MNIST</h2>
+      <div class="cols-3 sample-grid">
+        <figure><img src="../assets/uncond_unet_mnist.png" alt="Muestras de MNIST con U-Net sin guiado"><figcaption><span class="dot f1"></span>U-Net</figcaption></figure>
+        <figure><img src="../assets/guided_unet_mnist.png" alt="Muestras de MNIST con U-Net y CFG"><figcaption><span class="dot f2"></span>U-Net + CFG</figcaption></figure>
+        <figure><img src="../assets/guided_dit_mnist.png" alt="Muestras de MNIST con DiT y CFG"><figcaption><span class="dot f3"></span>DiT + CFG</figcaption></figure>
+      </div>
+      <aside class="notes">
+        Comparación visual de las tres configuraciones en MNIST.
+      </aside>
+    </section>
+
+    <!-- 8c · Muestras CIFAR-10 -->
+    <section>
+      <p class="kicker">3 · Resultados</p>
+      <h2>Muestras generadas · CIFAR-10</h2>
+      <div class="cols-3 sample-grid">
+        <figure><img src="../assets/uncond_unet.png" alt="Muestras de CIFAR-10 con U-Net sin guiado"><figcaption><span class="dot f1"></span>U-Net</figcaption></figure>
+        <figure><img src="../assets/guided_unet.png" alt="Muestras de CIFAR-10 con U-Net y CFG"><figcaption><span class="dot f2"></span>U-Net + CFG</figcaption></figure>
+        <figure><img src="../assets/guided_dit.png" alt="Muestras de CIFAR-10 con DiT y CFG"><figcaption><span class="dot f3"></span>DiT + CFG</figcaption></figure>
+      </div>
+      <aside class="notes">
+        Comparación visual de las tres configuraciones en CIFAR-10. Con CFG los objetos son más
+        reconocibles; el DiT, con el mismo número de pasos, da muestras más borrosas, coherente con su FID.
+      </aside>
+    </section>
+
+    <!-- 9 · Preguntas -->
+    <section>
+      <h1 style="font-size:3em">¿Preguntas?</h1>
+      <p class="muted">Gracias</p>
+      <p class="small"><a href="https://github.com/josuviteri/PRISM">github.com/josuviteri/PRISM</a></p>
+      <aside class="notes">Turno de preguntas.</aside>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/notes/notes.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/math/math.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    transition: 'slide',
+    width: 1280,
+    height: 720,
+    margin: 0.06,
+    plugins: [RevealNotes, RevealMath.KaTeX]
+  });
+</script>
+</body>
+</html>

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PRISM · Difusión con guiado</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reset.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/black.min.css">
+  <link rel="stylesheet" href="vendor/reveal/reset.min.css">
+  <link rel="stylesheet" href="vendor/reveal/reveal.min.css">
+  <link rel="stylesheet" href="vendor/reveal/theme/black.min.css">
   <style>
     :root {
       --bg: #0f1117;
@@ -86,6 +86,180 @@
     .mock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.6em; font-size: 0.55em; text-align: left; }
     .mock .row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 0.3em 0; }
     .mock .row span:last-child { color: var(--f2); font-family: ui-monospace, monospace; }
+
+    /* ===== Fondo ===== */
+    body {
+      background:
+        radial-gradient(1100px 560px at 88% -10%, rgba(176,124,255,.13), transparent 60%),
+        radial-gradient(900px 500px at -8% 112%, rgba(90,169,255,.11), transparent 60%),
+        var(--bg);
+    }
+    .reveal .progress { color: var(--f2); height: 4px; }
+
+    /* ===== Animaciones =====
+       Regla: el estado por defecto es el FINAL (así el PDF / impresión sale completo);
+       las animaciones solo se aplican cuando la diapositiva está activa (.present). */
+    @keyframes pop     { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes slide-r { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+    @keyframes grow-x  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes grow-y  { from { transform: scaleY(var(--s, .05)); } to { transform: scaleY(var(--v, 1)); } }
+    @keyframes glow    { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 16px rgba(79,209,139,.95); } }
+    @keyframes hue     { to { background-position-x: 200%; } }
+    @keyframes nudge   { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+    @keyframes sweep   { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,209,139,0); border-color: var(--line); }
+                         12%      { box-shadow: 0 0 18px 2px rgba(79,209,139,.65); border-color: var(--ok); }
+                         30%      { box-shadow: 0 0 0 0 rgba(79,209,139,0); border-color: var(--line); } }
+    @keyframes cloud-in { from { transform: translateX(95px) scale(1.45); opacity: .35; } to { transform: none; opacity: 1; } }
+    @keyframes gap-in   { from { transform: scaleX(1); } to { transform: scaleX(.17); } }
+    @keyframes denoise  { from { filter: blur(16px) contrast(.55) saturate(0); transform: scale(1.05); } to { filter: none; transform: none; } }
+    @keyframes noise-out { from { opacity: .95; } to { opacity: 0; } }
+
+    /* Entrada escalonada genérica: <div class="pop" style="--i:2"> */
+    .reveal section.present .pop {
+      animation: pop .65s cubic-bezier(.2,.7,.2,1) both;
+      animation-delay: calc(var(--i, 0) * 130ms + 120ms);
+    }
+
+    /* Portada */
+    .cover h1 { background-size: 200% 100%; background-image: linear-gradient(90deg, var(--f1), var(--f2), var(--f3), var(--f1)); }
+    .reveal section.present .cover h1 { animation: hue 9s linear infinite; }
+    .reveal section.present .samples img { animation: pop .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 180ms + 350ms); }
+
+    /* Diapo 3: la luz recorre la cadena de x_T a x_0 (= el proceso inverso) */
+    .reveal section.present .chain .node {
+      animation-name: pop, sweep;
+      animation-duration: .65s, 3.8s;
+      animation-timing-function: cubic-bezier(.2,.7,.2,1), ease-in-out;
+      animation-delay: calc(var(--i, 0) * 130ms + 120ms), calc(2.2s + (4 - var(--i, 0)) * 380ms);
+      animation-iteration-count: 1, infinite;
+      animation-fill-mode: both, none;
+    }
+    .reveal section.present .chain .arrow { animation: nudge 1.8s ease-in-out infinite; }
+
+    /* Diapo 6 */
+    .reveal section.present img.screenshot { animation: slide-r .8s cubic-bezier(.2,.7,.2,1) .3s both; }
+
+    /* ===== Diapo 7 · Métricas ===== */
+    .viz { display: block; width: 100%; height: auto; max-height: 175px; margin: 0.1em 0 0.3em; }
+    .viz text { fill: var(--muted); font-size: 11px; }
+    .viz .real circle { fill: #dfe3ee; opacity: .8; }
+    .viz .gen  circle { fill: #ee6fa6; opacity: .85; }
+    .viz .gap { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; transform-box: fill-box; transform-origin: left center; }
+    .reveal section.present .viz .gen { animation: cloud-in 2.6s cubic-bezier(.3,.7,.2,1) .6s both; transform-origin: 125px 78px; }
+    .reveal section.present .viz .gap { animation: gap-in 2.6s cubic-bezier(.3,.7,.2,1) .6s both; }
+
+    .bars-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9em; margin: 0.1em 0 0.3em; }
+    .bars-wrap figure { margin: 0; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 4.4em; border-bottom: 1px solid var(--line); }
+    .bars i { flex: 1; height: 100%; background: #7fd6e8; border-radius: 2px 2px 0 0; transform-origin: bottom; transform: scaleY(var(--v, 1)); opacity: .9; }
+    .bars i.peak { background: var(--ok); opacity: 1; }
+    .reveal section.present .bars i {
+      animation: grow-y 1.5s cubic-bezier(.3,.7,.2,1) both;
+      animation-delay: calc(var(--i, 0) * 45ms + 700ms);
+    }
+    .bars-wrap figcaption { font-size: 0.5em; color: var(--muted); margin-top: 0.35em; text-align: center; }
+
+    /* ===== Diapo 8 · Resultados ===== */
+    .results .track { display: inline-block; width: 5em; text-align: left; vertical-align: middle; margin-right: 0.8em; }
+    .results .bar { display: block; height: 0.5em; width: calc(var(--w, 1) * 100%); border-radius: 3px; transform-origin: left; background: var(--c, var(--muted)); opacity: .85; }
+    .results tr.f1 { --c: var(--f1); } .results tr.f2 { --c: var(--f2); } .results tr.f3 { --c: var(--f3); }
+    .reveal section.present table.results tbody tr { animation: pop .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 140ms + 150ms); }
+    .reveal section.present .results .bar { animation: grow-x .9s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 140ms + 450ms); }
+    .reveal section.present .results .best { animation: glow 1.6s ease-in-out 2.1s 2; }
+    .takeaways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; margin-top: 0.9em; text-align: left; }
+    .takeaways .card { padding: 0.4em 0.9em; }
+    .takeaways .card p { font-size: 0.55em; margin: 0; }
+
+    /* ===== Diapos 9 y 10 · Muestras: denoising ===== */
+    .frame { position: relative; border-radius: 8px; overflow: hidden; line-height: 0; }
+    .frame::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .reveal section.present .sample-grid .frame img {
+      animation: denoise 2.6s steps(14, end) both;
+      animation-delay: calc(var(--i, 0) * 650ms + 300ms);
+    }
+    .reveal section.present .sample-grid .frame::after {
+      animation: noise-out 2.6s steps(14, end) both;
+      animation-delay: calc(var(--i, 0) * 650ms + 300ms);
+    }
+    .tchip { position: absolute; top: 8px; left: 8px; z-index: 2; line-height: 1; font-size: 0.5em; font-family: ui-monospace, monospace; color: #fff; background: rgba(15,17,23,.78); border: 1px solid var(--line); padding: .3em .6em; border-radius: 999px; font-variant-numeric: tabular-nums; }
+    .sample-grid figcaption .fidchip { display: inline-block; margin-left: .6em; font-size: .8em; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    /* ===== Diapo 4 · CFG interactivo ===== */
+    .cfg-demo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.2em; align-items: center; margin-top: 0.7em; text-align: left; }
+    .cfg-svg { display: block; width: 100%; height: auto; max-height: 190px; }
+    .cfg-svg text { fill: var(--muted); font-size: 10px; font-family: ui-monospace, monospace; }
+    .cfg-svg .track { stroke: var(--line); stroke-width: 2; stroke-dasharray: 5 4; }
+    .cfg-svg .prog  { stroke: var(--f2); stroke-width: 3.5; stroke-linecap: round; }
+    .cfg-svg .ticks circle { fill: var(--line); }
+    .cfg-svg .pt-null { fill: #9aa1b2; }
+    .cfg-svg .pt-cond { fill: var(--f1); }
+    .cfg-svg .pt-hat  { fill: #ee6fa6; stroke: #fff; stroke-width: 1.5; }
+    .cfg-svg .lbl-hat { fill: #ee6fa6; font-size: 15px; font-weight: 700; font-family: inherit; }
+    .cfg-ctl label { font-size: 0.62em; }
+    .cfg-ctl output { color: var(--f2); font-family: ui-monospace, monospace; font-weight: 700; }
+    .cfg-ctl input[type=range] { width: 100%; accent-color: var(--f2); margin: 0.3em 0 0.1em; cursor: pointer; }
+    .cfg-state { font-size: 0.55em; min-height: 2.5em; margin: 0.2em 0 0.4em; line-height: 1.35; }
+    .meter { display: grid; grid-template-columns: 9em 1fr; gap: 0.6em; align-items: center; margin: 0.15em 0; }
+    .meter span { font-size: 0.5em; color: var(--muted); }
+    .meter .m { height: 0.5em; background: var(--line); border-radius: 3px; overflow: hidden; }
+    .meter .m i { display: block; height: 100%; width: var(--p, 0%); background: var(--c); border-radius: 3px; transition: width .15s linear; }
+
+    /* ===== Mejoras diapo 3 / 5 / 6 / nueva ===== */
+    .chain .node { display: flex; align-items: center; justify-content: center; }
+    .chain .node sub { font-size: 0.75em; transform: translateY(0.3em); }
+    .flow { max-width: 42em; }
+    .flow span { white-space: nowrap; }
+
+    /* Diapo 3 · tiras DDPM vs DDIM */
+    .strip-box { margin-top: 0.7em; }
+    .strip-box .lab { display: flex; justify-content: space-between; font-size: 0.5em; color: var(--muted); font-family: ui-monospace, monospace; margin-bottom: 0.35em; }
+    .strip-box .lab b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .strip { display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; height: 0.8em; }
+    .strip i { background: var(--line); border-radius: 1px; }
+    .strip i.skip { background: transparent; box-shadow: inset 0 0 0 1px #20242f; }
+    .strip i.on { background: var(--f1); }
+    .strip-box .x { font-style: normal; color: var(--ok); transition: opacity .4s; }
+    .strip-box.running .x { opacity: 0; }
+
+    /* Diapo 5 · línea de tiempo ligada a los clics */
+    .tl { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 0.5em; }
+    .tl-line { position: absolute; left: 16.667%; right: 16.667%; bottom: 6.5px; height: 3px; background: var(--line); border-radius: 2px; }
+    .tl-line i { position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(90deg, var(--f1), var(--f2), var(--f3));
+                 clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); transition: clip-path .8s cubic-bezier(.3,.7,.2,1); }
+    .tl-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); transition: color .4s; }
+    .tl-node b { font-size: 0.55em; }
+    .tl-node span { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--c); background: var(--bg); transition: background .4s, box-shadow .4s; }
+    .tl-node.f1 { --c: var(--f1); } .tl-node.f2 { --c: var(--f2); } .tl-node.f3 { --c: var(--f3); }
+    .tl-node.on { color: var(--text); }
+    .tl-node.on span { background: var(--c); box-shadow: 0 0 14px var(--c); }
+
+    /* Diapo 6 · trayectoria real */
+    .app-left { display: flex; flex-direction: column; gap: 0.7em; }
+    .traj-box { display: grid; grid-template-columns: 210px 1fr; gap: 1em; align-items: center; text-align: left; }
+    .traj-frame { position: relative; line-height: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    .traj { width: 100%; aspect-ratio: 1; background: url("../assets/ddim_trajectory.webp") 100% 0 / 1600% 100% no-repeat; }
+    .traj-frame .tchip { white-space: nowrap; font-size: 13px; }
+    .traj-info h3 { font-size: 0.9em; margin: 0 0 0.4em; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4em; }
+    .chip { font-size: 0.55em; font-weight: 600; padding: 0.25em 0.8em; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
+    .chip.f2 { background: var(--f2); border-color: var(--f2); color: #0f1117; }
+    .chip.hot { border-color: var(--f2); color: var(--f2); font-family: ui-monospace, monospace; }
+
+    /* Diapo nueva · efecto de w */
+    .cols-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8em; text-align: left; }
+
+    /* Impresión / PDF: sin filtros ni mezclas que obligan a rasterizar cada página */
+    html.print-pdf .reveal *, html.print-pdf .reveal *::after { animation: none !important; }
+    html.print-pdf .frame::after { display: none; }
+    html.print-pdf .sample-grid .frame img { filter: none !important; }
+    html.print-pdf body, html.print-pdf .pdf-page { background: var(--bg); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal *, .reveal *::after { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -96,15 +270,15 @@
     <section>
       <div class="cover">
         <div>
-          <p class="kicker">Trabajo integrado</p>
+          <p class="kicker pop" style="--i:0">Trabajo integrado</p>
           <h1>PRISM</h1>
-          <p class="sub">Probabilistic Reverse-diffusion for Image Synthesis with Multimodal guidance<br>
+          <p class="sub pop" style="--i:2">Probabilistic Reverse-diffusion for Image Synthesis with Multimodal guidance<br>
             <span class="muted small">DDPM · DDIM · Classifier-Free Guidance · DiT</span></p>
-          <p class="small muted">MNIST &amp; CIFAR-10</p>
+          <p class="small muted pop" style="--i:3">MNIST &amp; CIFAR-10</p>
         </div>
         <div class="samples">
-          <img src="../assets/readme-banner-mnist.png" alt="Muestras generadas de MNIST">
-          <img src="../assets/readme-banner-cifar10.png" alt="Muestras generadas de CIFAR-10">
+          <img style="--i:0" src="../assets/readme-banner-mnist.png" alt="Muestras generadas de MNIST">
+          <img style="--i:1" src="../assets/readme-banner-cifar10.png" alt="Muestras generadas de CIFAR-10">
         </div>
       </div>
       <aside class="notes">
@@ -120,9 +294,9 @@
       <p class="small">Investigar, comprender e implementar modelos generativos basados en difusión
         y técnicas para <strong>guiar</strong> la generación de imágenes.</p>
       <div class="cols-3" style="margin-top:0.8em">
-        <div class="card f1"><span class="tag f1">Replicar</span><h3>DDPM + DDIM</h3><p>Generar imágenes a partir de ruido y acelerar el muestreo.</p></div>
-        <div class="card f2"><span class="tag f2">Guiar</span><h3>Classifier-Free Guidance</h3><p>Elegir qué clase se genera y con cuánta fuerza.</p></div>
-        <div class="card f3"><span class="tag f3">Escalar</span><h3>Diffusion Transformer</h3><p>Sustituir el backbone U-Net por un Transformer.</p></div>
+        <div class="card f1 pop" style="--i:0"><span class="tag f1">Replicar</span><h3>DDPM + DDIM</h3><p>Generar imágenes a partir de ruido y acelerar el muestreo.</p></div>
+        <div class="card f2 pop" style="--i:1"><span class="tag f2">Guiar</span><h3>Classifier-Free Guidance</h3><p>Elegir qué clase se genera y con cuánta fuerza.</p></div>
+        <div class="card f3 pop" style="--i:2"><span class="tag f3">Escalar</span><h3>Diffusion Transformer</h3><p>Sustituir el backbone U-Net por un Transformer.</p></div>
       </div>
       <aside class="notes">
         Tres objetivos encadenados: replicar DDPM y DDIM, añadir guiado sin clasificador externo,
@@ -135,27 +309,36 @@
       <p class="kicker">1 · Fundamentos (1/2)</p>
       <h2>DDPM y DDIM</h2>
       <div class="chain">
-        <div class="node" style="background:#24324a">x₀</div><span class="arrow">⇄</span>
-        <div class="node" style="background:#2b2f3a">x₁</div><span class="arrow">⇄</span>
-        <div class="node" style="background:#30333b">…</div><span class="arrow">⇄</span>
-        <div class="node" style="background:#3a3a3e">x<sub>t</sub></div><span class="arrow">⇄</span>
-        <div class="node" style="background:repeating-linear-gradient(45deg,#555 0 3px,#333 3px 6px)">x<sub>T</sub></div>
+        <div class="node" style="--i:0;background:#24324a">x₀</div><span class="arrow">⇄</span>
+        <div class="node" style="--i:1;background:#2b2f3a">x₁</div><span class="arrow">⇄</span>
+        <div class="node" style="--i:2;background:#30333b">…</div><span class="arrow">⇄</span>
+        <div class="node" style="--i:3;background:#3a3a3e">x<sub>t</sub></div><span class="arrow">⇄</span>
+        <div class="node" style="--i:4;background:repeating-linear-gradient(45deg,#555 0 3px,#333 3px 6px)">x<sub>T</sub></div>
       </div>
       <div class="flow"><span class="rev">← inverso: la red predice el ruido ε y lo elimina</span><span class="fwd">directo: añade ruido gaussiano →</span></div>
       <div class="cols" style="margin-top:0.8em">
-        <div class="card f1">
+        <div class="card f1 pop" style="--i:5">
           <h3>DDPM</h3>
           <p>Entrenamiento: tomar una imagen, ensuciarla en un paso aleatorio <em>t</em> y aprender a predecir el ruido.</p>
           <p>$$x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\varepsilon$$</p>
           <p>Generación: partir de ruido puro y deshacerlo paso a paso (T = 1000 pasos).</p>
+          <div class="strip-box" data-evals="1000">
+            <div class="lab"><span>DDPM · todos los pasos</span><span><b data-n>1000</b> evaluaciones</span></div>
+            <div class="strip"></div>
+          </div>
         </div>
-        <div class="card f1">
+        <div class="card f1 pop" style="--i:6">
           <h3>DDIM</h3>
           <p>Mismo modelo entrenado, <strong>otro muestreador</strong>.</p>
-          <p>Proceso determinista que <strong>salta pasos</strong>: de 1000 a decenas de iteraciones.</p>
+          <p>Proceso determinista que <strong>salta pasos</strong>: de 1000 a 50 iteraciones en nuestro caso.</p>
           <p>Resultado: muestreo mucho más rápido sin reentrenar.</p>
+          <div class="strip-box" data-evals="50">
+            <div class="lab"><span>DDIM · 1 de cada 20 pasos</span><span><b data-n>50</b> evaluaciones<em class="x"> · 20× menos</em></span></div>
+            <div class="strip"></div>
+          </div>
         </div>
       </div>
+      <p class="footer-note">Animación ilustrativa: cada evaluación de la red cuesta lo mismo en ambos muestreadores.</p>
       <aside class="notes">
         DDPM aprende a quitar ruido: en entrenamiento ensucia imágenes y la red predice el ruido añadido.
         Para generar se parte de ruido puro. DDIM reutiliza el mismo modelo pero recorre menos pasos,
@@ -168,7 +351,7 @@
       <p class="kicker">1 · Fundamentos (2/2)</p>
       <h2>Guiado y arquitectura</h2>
       <div class="cols">
-        <div class="card f2">
+        <div class="card f2 pop" style="--i:0">
           <h3>Classifier-Free Guidance</h3>
           <p>En entrenamiento se oculta la clase a veces → el modelo aprende a la vez la versión condicional y la incondicional (clase nula).</p>
           <p>$$\hat\varepsilon = \varepsilon_\varnothing + w\,(\varepsilon_y - \varepsilon_\varnothing)$$</p>
@@ -177,7 +360,7 @@
             <li><strong>w &gt; 1</strong>: refuerza la clase (más fidelidad, menos diversidad)</li>
           </ul>
         </div>
-        <div class="card f3">
+        <div class="card f3 pop" style="--i:1">
           <h3>U-Net → Diffusion Transformer</h3>
           <ul>
             <li><strong>U-Net</strong>: convoluciones, codificador–decodificador multiescala con skip connections.</li>
@@ -187,10 +370,36 @@
           </ul>
         </div>
       </div>
+      <div class="cfg-demo card f2 pop" style="--i:3" data-prevent-swipe>
+        <svg class="cfg-svg" viewBox="0 0 440 142" role="img" aria-label="Esquema: la predicción guiada se desplaza sobre la recta que une la predicción incondicional y la condicional según la escala w">
+          <line class="track" x1="30" y1="120" x2="404" y2="16"/>
+          <line id="cfg-prog" class="prog" x1="30" y1="120" x2="30" y2="120"/>
+          <g class="ticks">
+            <circle cx="174" cy="80" r="2.5"/><text x="174" y="98" text-anchor="middle">2</text>
+            <circle cx="246" cy="60" r="2.5"/><text x="246" y="78" text-anchor="middle">3</text>
+            <circle cx="318" cy="40" r="2.5"/><text x="318" y="58" text-anchor="middle">4</text>
+            <circle cx="390" cy="20" r="2.5"/><text x="390" y="38" text-anchor="middle">5</text>
+          </g>
+          <circle class="pt-null" cx="30" cy="120" r="5.5"/><text x="30" y="138" text-anchor="middle">ε∅ · w=0</text>
+          <circle class="pt-cond" cx="102" cy="100" r="5.5"/><text x="102" y="118" text-anchor="middle">εy · w=1</text>
+          <circle id="cfg-dot" class="pt-hat" cx="246" cy="60" r="8.5"/>
+          <text id="cfg-lbl" class="lbl-hat" x="232" y="50" text-anchor="end">ε̂</text>
+        </svg>
+        <div class="cfg-ctl">
+          <label for="cfg-w">Escala <strong>w</strong> = <output id="cfg-out">3,00</output></label>
+          <input id="cfg-w" type="range" min="0" max="5" step="0.25" value="3" aria-describedby="cfg-state">
+          <p id="cfg-state" class="cfg-state" aria-live="polite"></p>
+          <div class="meter"><span>Fidelidad a la clase</span><div class="m"><i id="m-fid" style="--c:var(--ok)"></i></div></div>
+          <div class="meter"><span>Diversidad</span><div class="m"><i id="m-div" style="--c:var(--f1)"></i></div></div>
+        </div>
+      </div>
       <aside class="notes">
         CFG: el mismo modelo aprende con y sin clase. Al generar combinamos ambas predicciones
         y la escala w controla cuánto empujamos hacia la clase pedida.
         DiT cambia las convoluciones por un Transformer sobre patches, con condicionamiento adaLN-Zero.
+        Demo automática en bucle: w se detiene en 0, 1, 3 y 5 (unos 2 s en cada uno) y vuelve a empezar; el texto
+        de debajo cambia solo. Si se toca el deslizador, se para. El punto rosa es la predicción guiada: con w=0 coincide con la incondicional,
+        con w=1 con la condicional y con w&gt;1 se extrapola más allá de ella.
       </aside>
     </section>
 
@@ -198,6 +407,12 @@
     <section>
       <p class="kicker">2 · Metodología</p>
       <h2>Plan de trabajo</h2>
+      <div class="tl" data-tl aria-hidden="true">
+        <div class="tl-line"><i></i></div>
+        <div class="tl-node f1"><b>Fase 1</b><span></span></div>
+        <div class="tl-node f2"><b>Fase 2</b><span></span></div>
+        <div class="tl-node f3"><b>Fase 3</b><span></span></div>
+      </div>
       <div class="timeline">
         <div class="card f1 fragment">
           <span class="tag f1">Fase 1</span><h3>U-Net sin guiado</h3>
@@ -237,20 +452,38 @@
       <p class="kicker">2 · Metodología</p>
       <h2>Aplicativo web</h2>
       <div class="app-layout">
-        <div class="mock">
-          <div class="row"><span>Checkpoint</span><span>EMA de W&amp;B</span></div>
-          <div class="row"><span>Muestreador</span><span>DDPM · DDIM</span></div>
-          <div class="row"><span>Clase</span><span>0 – 9</span></div>
-          <div class="row"><span>Escala w</span><span>1 = sin CFG</span></div>
-          <p class="muted" style="margin-top:0.6em">Genera un grid de muestras desde ruido x<sub>T</sub> y permite recorrer la trayectoria inversa paso a paso.</p>
-          <p class="muted"><code>python run.py --serve</code></p>
+        <div class="app-left">
+          <div class="mock">
+            <div class="row pop" style="--i:0"><span>Checkpoint</span><span>EMA de W&amp;B</span></div>
+            <div class="row pop" style="--i:1"><span>Muestreador</span><span>DDPM · DDIM</span></div>
+            <div class="row pop" style="--i:2"><span>Clase</span><span>0 – 9</span></div>
+            <div class="row pop" style="--i:3"><span>Escala w</span><span>1 = sin CFG</span></div>
+            <p class="muted" style="margin-top:0.6em">Genera un grid de muestras desde ruido x<sub>T</sub> y permite recorrer la trayectoria inversa paso a paso.</p>
+            <p class="muted"><code>python run.py --serve</code></p>
+          </div>
+          <div class="traj-box pop" style="--i:5">
+            <div class="traj-frame">
+              <div class="traj" data-player role="img" aria-label="Trayectoria inversa real de 16 muestras de aviones, del ruido a la imagen"></div>
+              <span class="tchip" id="traj-chip">paso 50/50 · t = 0</span>
+            </div>
+            <div class="traj-info">
+              <h3>Ejemplo real</h3>
+              <div class="chips">
+                <span class="chip f2">U-Net + CFG</span>
+                <span class="chip">clase: avión</span>
+                <span class="chip hot">w = 3</span>
+                <span class="chip">DDIM · 50 pasos</span>
+                <span class="chip">semilla 7</span>
+              </div>
+            </div>
+          </div>
         </div>
         <img class="screenshot" src="../assets/web_app.png" alt="Captura del aplicativo web de PRISM generando aviones de CIFAR-10 con CFG">
       </div>
       <aside class="notes">
         Desarrollamos una interfaz web que carga cualquier checkpoint y permite generar imágenes,
         con o sin guiado, eligiendo clase, escala y muestreador. Además muestra cómo emerge la imagen
-        a lo largo del proceso inverso. En la captura: aviones de CIFAR-10 con CFG w=3.
+        a lo largo del proceso inverso. En la captura: aviones de CIFAR-10 con CFG w=3. La animación de la izquierda es un ejemplo real de ese mismo tipo de ejecución: arranca en ruido puro (t=999) y termina en la imagen (t=0).
       </aside>
     </section>
 
@@ -259,18 +492,29 @@
       <p class="kicker">3 · Evaluación</p>
       <h2>Métricas</h2>
       <div class="cols">
-        <div class="card">
+        <div class="card pop" style="--i:0">
           <h3>FID · Fréchet Inception Distance <span class="muted">↓</span></h3>
+          <svg class="viz" viewBox="0 0 300 135" role="img" aria-label="Animación: la nube de imágenes generadas se acerca a la nube de imágenes reales">
+            <g class="real" data-cloud="105,78,46,32,70,3"></g>
+            <g class="gen" data-cloud="125,78,46,32,70,7"></g>
+            <line class="gap" x1="105" y1="78" x2="220" y2="78"/>
+            <circle cx="10" cy="10" r="4" fill="#dfe3ee"/><text x="19" y="14">reales</text>
+            <circle cx="75" cy="10" r="4" fill="#ee6fa6"/><text x="84" y="14">generadas</text>
+          </svg>
           <p>Distancia entre la distribución de <em>features</em> de imágenes reales y generadas.</p>
-          <p>Mide calidad <strong>y</strong> diversidad a la vez. Menor es mejor.</p>
+          <p>Mide calidad <strong>y</strong> diversidad a la vez. Menor es mejor: la nube generada se solapa con la real.</p>
         </div>
-        <div class="card">
+        <div class="card pop" style="--i:1">
           <h3>IS · Inception Score <span class="muted">↑</span></h3>
+          <div class="bars-wrap" role="img" aria-label="Animación: cada imagen se clasifica con seguridad y el conjunto reparte las clases">
+            <figure><div class="bars" data-v="5,4,6,5,95,4,5,6,4,5" data-s="28,26,30,27,29,28,26,30,27,28"></div><figcaption>una imagen → pico en una clase</figcaption></figure>
+            <figure><div class="bars" data-v="55,60,52,58,56,60,53,57,59,55" data-s="6,5,6,5,95,5,6,5,5,6"></div><figcaption>el conjunto → clases repartidas</figcaption></figure>
+          </div>
           <p>Cada imagen debe clasificarse con seguridad (nitidez) y el conjunto cubrir muchas clases (diversidad).</p>
           <p>No compara con datos reales. Mayor es mejor.</p>
         </div>
       </div>
-      <p class="footer-note">CIFAR-10 usa Inception-v3 · MNIST usa un clasificador MNIST propio → los valores <strong>no son comparables entre datasets</strong>.</p>
+      <p class="footer-note pop" style="--i:3">CIFAR-10 usa Inception-v3 · MNIST usa un clasificador MNIST propio → los valores <strong>no son comparables entre datasets</strong>.</p>
       <aside class="notes">
         FID compara estadísticas de features reales y generadas: menor es mejor.
         IS premia imágenes reconocibles y variadas: mayor es mejor.
@@ -287,20 +531,25 @@
           <tr><th style="text-align:left">Modelo</th><th class="num">Pasos</th><th>Test</th><th class="num">FID ↓</th><th class="num">IS ↑</th></tr>
         </thead>
         <tbody>
-          <tr class="ref"><td>DDPM original, CIFAR-10 (Ho et al., 2020)</td><td class="num">800k</td><td>completo</td><td class="num">3,17</td><td class="num">9,46</td></tr>
-          <tr class="group"><td colspan="5">MNIST</td></tr>
-          <tr><td><span class="dot f1"></span><code>mnist_ddpm_v0.2</code></td><td class="num">38,6k</td><td>completo</td><td class="num">31,34</td><td class="num">2,14</td></tr>
-          <tr><td><span class="dot f2"></span><code>guided_mnist_ddpm_v0.1</code> (w=3)</td><td class="num">84,2k</td><td>completo</td><td class="num">34,10</td><td class="num">2,16</td></tr>
-          <tr><td><span class="dot f3"></span><code>guided_dit_mnist_ddpm_v0.1</code> (w=5)</td><td class="num">84,2k</td><td>completo</td><td class="num best">21,98</td><td class="num best">3,08</td></tr>
-          <tr class="group"><td colspan="5">CIFAR-10</td></tr>
-          <tr><td><span class="dot f1"></span><code>cifar_ddpm_v0.3</code></td><td class="num">45,7k</td><td>completo</td><td class="num best">41,24</td><td class="num best">6,94</td></tr>
-          <tr><td><span class="dot f2"></span><code>guided_cifar_ddpm_v0.1</code> (w=2)</td><td class="num">52,7k</td><td>completo</td><td class="num">42,62 </td><td class="num">6,72</td></tr>
-          <tr><td><span class="dot f3"></span><code>guided_dit_cifar10_ddpm_v0.1</code> (w=3)</td><td class="num">52,6k</td><td>completo</td><td class="num">55,40</td><td class="num">6,56</td></tr>
+          <tr class="ref" style="--i:0"><td>DDPM original, CIFAR-10 (Ho et al., 2020)</td><td class="num"><span data-count="800" data-dec="0" data-suffix="k">800k</span></td><td>completo</td><td class="num"><span data-count="3.17" data-dec="2">3,17</span></td><td class="num"><span data-count="9.46" data-dec="2">9,46</span></td></tr>
+          <tr class="group" style="--i:1"><td colspan="5">MNIST</td></tr>
+          <tr class="f1" style="--i:2"><td><span class="dot f1"></span><code>mnist_ddpm_v0.2</code></td><td class="num"><span data-count="38.6" data-dec="1" data-suffix="k">38,6k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:.92"></span></span><span data-count="31.34" data-dec="2">31,34</span></td><td class="num"><span data-count="2.14" data-dec="2">2,14</span></td></tr>
+          <tr class="f2" style="--i:3"><td><span class="dot f2"></span><code>guided_mnist_ddpm_v0.1</code> (w=3)</td><td class="num"><span data-count="84.2" data-dec="1" data-suffix="k">84,2k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:1"></span></span><span data-count="34.10" data-dec="2">34,10</span></td><td class="num"><span data-count="2.16" data-dec="2">2,16</span></td></tr>
+          <tr class="f3" style="--i:4"><td><span class="dot f3"></span><code>guided_dit_mnist_ddpm_v0.1</code> (w=5)</td><td class="num"><span data-count="84.2" data-dec="1" data-suffix="k">84,2k</span></td><td>completo</td><td class="num best"><span class="track"><span class="bar" style="--w:.64"></span></span><span data-count="21.98" data-dec="2">21,98</span></td><td class="num best"><span data-count="3.08" data-dec="2">3,08</span></td></tr>
+          <tr class="group" style="--i:5"><td colspan="5">CIFAR-10</td></tr>
+          <tr class="f1" style="--i:6"><td><span class="dot f1"></span><code>cifar_ddpm_v0.3</code></td><td class="num"><span data-count="45.7" data-dec="1" data-suffix="k">45,7k</span></td><td>completo</td><td class="num best"><span class="track"><span class="bar" style="--w:.74"></span></span><span data-count="41.24" data-dec="2">41,24</span></td><td class="num best"><span data-count="6.94" data-dec="2">6,94</span></td></tr>
+          <tr class="f2" style="--i:7"><td><span class="dot f2"></span><code>guided_cifar_ddpm_v0.1</code> (w=2)</td><td class="num"><span data-count="52.7" data-dec="1" data-suffix="k">52,7k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:.77"></span></span><span data-count="42.62" data-dec="2">42,62</span></td><td class="num"><span data-count="6.72" data-dec="2">6,72</span></td></tr>
+          <tr class="f3" style="--i:8"><td><span class="dot f3"></span><code>guided_dit_cifar10_ddpm_v0.1</code> (w=3)</td><td class="num"><span data-count="52.6" data-dec="1" data-suffix="k">52,6k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:1"></span></span><span data-count="55.40" data-dec="2">55,40</span></td><td class="num"><span data-count="6.56" data-dec="2">6,56</span></td></tr>
         </tbody>
       </table>
       <p class="footer-note">
-        <span class="dot f1"></span>U-Net &nbsp; <span class="dot f2"></span>U-Net + CFG &nbsp; <span class="dot f3"></span>DiT + CFG &nbsp;
+        <span class="dot f1"></span>U-Net &nbsp; <span class="dot f2"></span>U-Net + CFG &nbsp; <span class="dot f3"></span>DiT + CFG &nbsp;·&nbsp;
+        Barras: FID relativo al peor de cada dataset (más corta = mejor)
       </p>
+      <div class="takeaways">
+        <div class="card f3 fragment"><p><strong>MNIST:</strong> el DiT + CFG baja el FID de 31,3 a 22,0 y sube el IS de 2,1 a 3,1.</p></div>
+        <div class="card f1 fragment"><p><strong>CIFAR-10:</strong> con ~50k pasos el U-Net base queda mejor que el DiT (FID 41,2 frente a 55,4).</p></div>
+      </div>
       <aside class="notes">
         Lejos del DDPM original, que entrenó 800k pasos frente a nuestros ~50k.
         En CIFAR-10, CFG mejora claramente: FID de 41 a 36 e IS de 6,9 a 8,3.
@@ -314,9 +563,9 @@
       <p class="kicker">3 · Resultados</p>
       <h2>Muestras generadas · MNIST</h2>
       <div class="cols-3 sample-grid">
-        <figure><img src="../assets/uncond_unet_mnist.png" alt="Muestras de MNIST con U-Net sin guiado"><figcaption><span class="dot f1"></span>U-Net</figcaption></figure>
-        <figure><img src="../assets/guided_unet_mnist.png" alt="Muestras de MNIST con U-Net y CFG"><figcaption><span class="dot f2"></span>U-Net + CFG</figcaption></figure>
-        <figure><img src="../assets/guided_dit_mnist.png" alt="Muestras de MNIST con DiT y CFG"><figcaption><span class="dot f3"></span>DiT + CFG</figcaption></figure>
+        <figure style="--i:0"><div class="frame"><img src="../assets/uncond_unet_mnist.png" alt="Muestras de MNIST con U-Net sin guiado"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="300">t = 0</span></div><figcaption><span class="dot f1"></span>U-Net<span class="fidchip">FID 31,34</span></figcaption></figure>
+        <figure style="--i:1"><div class="frame"><img src="../assets/guided_unet_mnist.png" alt="Muestras de MNIST con U-Net y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="950">t = 0</span></div><figcaption><span class="dot f2"></span>U-Net + CFG<span class="fidchip">FID 34,10</span></figcaption></figure>
+        <figure style="--i:2"><div class="frame"><img src="../assets/guided_dit_mnist.png" alt="Muestras de MNIST con DiT y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="1600">t = 0</span></div><figcaption><span class="dot f3"></span>DiT + CFG<span class="fidchip">FID 21,98</span></figcaption></figure>
       </div>
       <aside class="notes">
         Comparación visual de las tres configuraciones en MNIST.
@@ -328,9 +577,9 @@
       <p class="kicker">3 · Resultados</p>
       <h2>Muestras generadas · CIFAR-10</h2>
       <div class="cols-3 sample-grid">
-        <figure><img src="../assets/uncond_unet.png" alt="Muestras de CIFAR-10 con U-Net sin guiado"><figcaption><span class="dot f1"></span>U-Net</figcaption></figure>
-        <figure><img src="../assets/guided_unet.png" alt="Muestras de CIFAR-10 con U-Net y CFG"><figcaption><span class="dot f2"></span>U-Net + CFG</figcaption></figure>
-        <figure><img src="../assets/guided_dit.png" alt="Muestras de CIFAR-10 con DiT y CFG"><figcaption><span class="dot f3"></span>DiT + CFG</figcaption></figure>
+        <figure style="--i:0"><div class="frame"><img src="../assets/uncond_unet.png" alt="Muestras de CIFAR-10 con U-Net sin guiado"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="300">t = 0</span></div><figcaption><span class="dot f1"></span>U-Net<span class="fidchip">FID 41,24</span></figcaption></figure>
+        <figure style="--i:1"><div class="frame"><img src="../assets/guided_unet.png" alt="Muestras de CIFAR-10 con U-Net y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="950">t = 0</span></div><figcaption><span class="dot f2"></span>U-Net + CFG<span class="fidchip">FID 42,62</span></figcaption></figure>
+        <figure style="--i:2"><div class="frame"><img src="../assets/guided_dit.png" alt="Muestras de CIFAR-10 con DiT y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="1600">t = 0</span></div><figcaption><span class="dot f3"></span>DiT + CFG<span class="fidchip">FID 55,40</span></figcaption></figure>
       </div>
       <aside class="notes">
         Comparación visual de las tres configuraciones en CIFAR-10. Con CFG los objetos son más
@@ -338,9 +587,28 @@
       </aside>
     </section>
 
+    <!-- 8d · Efecto de w -->
+    <section>
+      <p class="kicker">3 · Resultados</p>
+      <h2>Efecto de la escala w · CIFAR-10</h2>
+      <div class="cols-4 sample-grid">
+        <figure style="--i:0"><div class="frame"><img src="../assets/cfg_w0.png" alt="Muestras con w=0: clases mezcladas"><span class="tchip">w = 0</span></div><figcaption>incondicional</figcaption></figure>
+        <figure style="--i:1"><div class="frame"><img src="../assets/cfg_w1.png" alt="Muestras con w=1: aviones difusos"><span class="tchip">w = 1</span></div><figcaption>condicional</figcaption></figure>
+        <figure style="--i:2"><div class="frame"><img src="../assets/cfg_w3.png" alt="Muestras con w=3: aviones nítidos"><span class="tchip">w = 3</span></div><figcaption>guiado</figcaption></figure>
+        <figure style="--i:3"><div class="frame"><img src="../assets/cfg_w6.png" alt="Muestras con w=6: aviones muy nítidos y saturados"><span class="tchip">w = 6</span></div><figcaption>guiado fuerte</figcaption></figure>
+      </div>
+      <p class="footer-note">U-Net + CFG · clase «avión» · misma semilla de ruido en las cuatro · DDIM, 50 pasos · al subir w: más fidelidad a la clase, menos diversidad</p>
+      <aside class="notes">
+        Mismas 16 semillas de ruido en las cuatro rejillas; solo cambia w. Con w=0 el modelo ignora la clase y salen
+        ciervos, barcos, gatos… Con w=1 empiezan a aparecer aviones pero difusos. Con w=3 son claros y con w=6 muy nítidos,
+        pero más parecidos entre sí y con colores más saturados: más fidelidad, menos diversidad. Imágenes generadas con el
+        aplicativo (python run.py --serve) y el checkpoint guided_cifar10_ddpm_v0.1.
+      </aside>
+    </section>
+
     <!-- 9 · Preguntas -->
     <section>
-      <h1 style="font-size:3em">¿Preguntas?</h1>
+      <h1 class="pop" style="font-size:3em">¿Preguntas?</h1>
       <p class="muted">Gracias</p>
       <p class="small"><a href="https://github.com/josuviteri/PRISM">github.com/josuviteri/PRISM</a></p>
       <aside class="notes">Turno de preguntas.</aside>
@@ -349,19 +617,211 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/notes/notes.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/math/math.min.js"></script>
+<script src="vendor/reveal/reveal.min.js"></script>
+<script src="vendor/reveal/plugin/notes/notes.min.js"></script>
+<script src="vendor/reveal/plugin/math/math.min.js"></script>
 <script>
+  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PRINTING = /[?&]print-pdf/.test(location.search);   // exportando a PDF: todo en su estado final
+  const NS = 'http://www.w3.org/2000/svg';
+
+  /* --- Nubes de puntos (FID): data-cloud="cx,cy,sx,sy,n,semilla" --- */
+  function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  document.querySelectorAll('[data-cloud]').forEach(g => {
+    const [cx, cy, sx, sy, n, seed] = g.dataset.cloud.split(',').map(Number);
+    const r = rng(seed);
+    const gauss = () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
+    for (let k = 0; k < n; k++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', (cx + gauss() * sx * 0.5).toFixed(1));
+      c.setAttribute('cy', (cy + gauss() * sy * 0.5).toFixed(1));
+      c.setAttribute('r', '2.4');
+      g.appendChild(c);
+    }
+  });
+
+  /* --- Barras (IS): data-v = altura final %, data-s = altura inicial % --- */
+  document.querySelectorAll('.bars[data-v]').forEach(box => {
+    const v = box.dataset.v.split(',').map(Number), st = box.dataset.s.split(',').map(Number);
+    v.forEach((val, i) => {
+      const b = document.createElement('i');
+      b.style.setProperty('--v', val / 100);
+      b.style.setProperty('--s', st[i] / 100);
+      b.style.setProperty('--i', i);
+      if (val >= 90) b.className = 'peak';
+      box.appendChild(b);
+    });
+  });
+
+  /* --- Contadores: <span data-count="31.34" data-dec="2" [data-from] [data-prefix] [data-suffix] [data-steps] [data-dur] [data-delay]>
+         El texto del HTML es el valor final (PDF / sin JS); al entrar en la diapositiva cuenta desde data-from. --- */
+  const fmt = (v, d) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
+  const finalText = el => (el.dataset.prefix || '') + fmt(+el.dataset.count, +(el.dataset.dec || 0)) + (el.dataset.suffix || '');
+  const running = new Map();
+
+  function stopCounters(slide) {
+    if (!slide) return;
+    slide.querySelectorAll('[data-count]').forEach(el => {
+      cancelAnimationFrame(running.get(el));
+      el.textContent = finalText(el);
+    });
+  }
+  function startCounters(slide) {
+    if (!slide || REDUCE || PRINTING) return;
+    slide.querySelectorAll('[data-count]').forEach(el => {
+      const to = +el.dataset.count, from = +(el.dataset.from || 0), d = +(el.dataset.dec || 0);
+      const dur = +(el.dataset.dur || 1400), steps = +(el.dataset.steps || 0);
+      const i = parseFloat(getComputedStyle(el).getPropertyValue('--i')) || 0;
+      const delay = el.dataset.delay !== undefined ? +el.dataset.delay : i * 140 + 150;
+      const draw = v => { el.textContent = (el.dataset.prefix || '') + fmt(v, d) + (el.dataset.suffix || ''); };
+      draw(from);
+      const t0 = performance.now() + delay;
+      const tick = now => {
+        let p = Math.min(Math.max((now - t0) / dur, 0), 1);
+        const q = steps ? Math.floor(p * steps) / steps : 1 - Math.pow(1 - p, 3);   // pasos discretos (denoising) o ease-out
+        draw(from + (to - from) * q);
+        if (p < 1) running.set(el, requestAnimationFrame(tick));
+      };
+      running.set(el, requestAnimationFrame(tick));
+    });
+  }
+
+  /* --- Diapo 4: CFG interactivo. ε̂ = ε∅ + w (εy − ε∅): w desplaza el punto sobre la recta ε∅→εy --- */
+  const cfg = {
+    w: document.getElementById('cfg-w'), out: document.getElementById('cfg-out'),
+    dot: document.getElementById('cfg-dot'), lbl: document.getElementById('cfg-lbl'), prog: document.getElementById('cfg-prog'),
+    state: document.getElementById('cfg-state'), fid: document.getElementById('m-fid'), div: document.getElementById('m-div'),
+  };
+  const cfgPoint = w => [30 + 72 * w, 120 - 20 * w];
+  function cfgRender(w) {
+    const [x, y] = cfgPoint(w);
+    cfg.dot.setAttribute('cx', x); cfg.dot.setAttribute('cy', y);
+    cfg.lbl.setAttribute('x', x - 14); cfg.lbl.setAttribute('y', y - 9);
+    cfg.prog.setAttribute('x2', x); cfg.prog.setAttribute('y2', y);
+    cfg.out.textContent = fmt(w, 2);
+    cfg.state.textContent =
+      w < 0.05 ? 'Incondicional pura: el modelo ignora la clase.' :
+      w < 0.95 ? 'Mezcla de predicción incondicional y condicional.' :
+      w < 1.05 ? 'Condicional pura: sin guidance.' :
+                 'Guiado: se extrapola más allá de εy → más fidelidad a la clase, menos diversidad.';
+    cfg.fid.style.setProperty('--p', (100 * (1 - 0.75 * Math.exp(-w / 1.4))).toFixed(0) + '%');
+    cfg.div.style.setProperty('--p', (100 / (1 + 0.4 * w)).toFixed(0) + '%');
+  }
+  let cfgRaf = 0;
+  const stopCfg = () => cancelAnimationFrame(cfgRaf);
+  cfg.w.addEventListener('input', () => { stopCfg(); cfgRender(+cfg.w.value); });   // si alguien lo toca, se para el automático
+  /* Guion en bucle pensado para exponer sin tocar nada: [valor, ms de transición, ms de pausa] */
+  const CFG_SCRIPT = [[0, 0, 2200], [1, 1600, 2600], [3, 1800, 2600], [5, 1800, 2200], [0, 2600, 0]];
+  const CFG_LOOP = CFG_SCRIPT.reduce((t, [, g, h]) => t + g + h, 0);
+  function cfgAt(t) {                  // valor de w en el instante t (ms) del bucle, con suavizado en las transiciones
+    let start = 0, prev = 0;
+    for (const [to, glide, hold] of CFG_SCRIPT) {
+      if (t < start + glide) { const p = (t - start) / glide, e = p * p * (3 - 2 * p); return prev + (to - prev) * e; }
+      if (t < start + glide + hold) return to;
+      start += glide + hold; prev = to;
+    }
+    return 0;
+  }
+  function cfgIntro(slide) {
+    stopCfg();
+    const here = slide && slide.contains(cfg.w);
+    if (!here || REDUCE || PRINTING) { cfg.w.value = 3; cfgRender(3); return; }
+    const t0 = performance.now() + 700;      // pequeña espera mientras entra la diapositiva
+    cfgRender(0); cfg.w.value = 0;
+    const tick = now => {
+      const w = cfgAt(Math.max(now - t0, 0) % CFG_LOOP);
+      cfg.w.value = w; cfgRender(w);
+      cfgRaf = requestAnimationFrame(tick);
+    };
+    cfgRaf = requestAnimationFrame(tick);
+  }
+  cfgRender(+cfg.w.value);
+
+  /* --- Diapo 3: DDPM vs DDIM. Misma velocidad por evaluación (6 ms): DDIM termina en 0,3 s y DDPM en 6 s --- */
+  document.querySelectorAll('.strip').forEach(st => {
+    const ev = +st.closest('[data-evals]').dataset.evals;
+    for (let c = 0; c < 100; c++) {
+      const i = document.createElement('i');
+      i.className = ev === 50 && c % 2 === 0 ? 'skip' : 'on hit';   // DDIM: se evalúa 1 de cada 2 casillas (cada casilla = 10 pasos de t)
+      st.appendChild(i);
+    }
+  });
+  const stripRaf = new Map();
+  function stopStrips(slide) {
+    if (!slide) return;
+    slide.querySelectorAll('.strip-box').forEach(box => {
+      cancelAnimationFrame(stripRaf.get(box)); box.classList.remove('running');
+      box.querySelectorAll('i.hit').forEach(h => h.classList.add('on'));
+      box.querySelector('[data-n]').textContent = box.dataset.evals;
+    });
+  }
+  function startStrips(slide) {
+    if (!slide || REDUCE || PRINTING) return;
+    slide.querySelectorAll('.strip-box').forEach(box => {
+      const ev = +box.dataset.evals, hits = [...box.querySelectorAll('i.hit')], n = box.querySelector('[data-n]');
+      hits.forEach(h => h.classList.remove('on')); n.textContent = 0; box.classList.add('running');
+      const t0 = performance.now() + 1600;
+      const tick = now => {
+        const k = Math.min(ev, Math.max(0, Math.floor((now - t0) / 6)));
+        const lit = ev === 1000 ? Math.floor(k / 10) : k;
+        hits.forEach((h, j) => h.classList.toggle('on', j < lit));
+        n.textContent = k;
+        if (k < ev) stripRaf.set(box, requestAnimationFrame(tick)); else box.classList.remove('running');
+      };
+      stripRaf.set(box, requestAnimationFrame(tick));
+    });
+  }
+
+  /* --- Diapo 5: la línea de tiempo avanza con cada clic (fragmento) --- */
+  function updateTimeline() {
+    document.querySelectorAll('[data-tl]').forEach(tl => {
+      const frags = [...tl.closest('section').querySelectorAll('.fragment')];
+      const printing = PRINTING;   // en el PDF salen todas las fases
+      const shown = printing ? frags.length : frags.filter(f => f.classList.contains('visible')).length;
+      tl.querySelectorAll('.tl-node').forEach((nd, i) => nd.classList.toggle('on', i < shown));
+      tl.style.setProperty('--p', (shown <= 1 ? 0 : (shown - 1) / (frags.length - 1) * 100) + '%');
+    });
+  }
+
+  /* --- Diapo 6: trayectoria real del aplicativo (16 fotogramas: [paso DDIM, t]) --- */
+  const TRAJ = [[0,999],[3,938],[7,856],[10,795],[13,734],[17,652],[20,591],[23,530],[27,449],[30,387],[33,326],[37,245],[40,183],[43,122],[47,41],[50,0]];
+  const trajEl = document.querySelector('[data-player]'), trajChip = document.getElementById('traj-chip');
+  let trajRaf = 0;
+  function trajShow(i) {
+    trajEl.style.backgroundPositionX = (i / (TRAJ.length - 1) * 100) + '%';
+    trajChip.textContent = `paso ${TRAJ[i][0]}/50 · t = ${TRAJ[i][1]}`;
+  }
+  function trajIntro(slide) {
+    cancelAnimationFrame(trajRaf);
+    if (!slide || !slide.contains(trajEl) || REDUCE || PRINTING) { trajShow(TRAJ.length - 1); return; }
+    const t0 = performance.now() + 900, per = 330, hold = 3200, loop = TRAJ.length * per + hold;   // bucle: ruido → imagen → pausa
+    const tick = now => {
+      const t = now - t0;
+      trajShow(t < 0 ? 0 : Math.min(TRAJ.length - 1, Math.floor((t % loop) / per)));
+      trajRaf = requestAnimationFrame(tick);
+    };
+    trajRaf = requestAnimationFrame(tick);
+  }
+  trajShow(TRAJ.length - 1);
+
   Reveal.initialize({
     hash: true,
     slideNumber: 'c/t',
+    progress: true,
+    pdfSeparateFragments: false,   // al exportar a PDF (?print-pdf): una página por diapositiva con todo visible
     transition: 'slide',
+    backgroundTransition: 'fade',
     width: 1280,
     height: 720,
     margin: 0.06,
+    katex: { local: 'vendor/katex' },     // KaTeX en local: la presentación funciona sin internet
     plugins: [RevealNotes, RevealMath.KaTeX]
   });
+
+  Reveal.on('ready', e => { startCounters(e.currentSlide); cfgIntro(e.currentSlide); startStrips(e.currentSlide); trajIntro(e.currentSlide); updateTimeline(); });
+  Reveal.on('fragmentshown', updateTimeline);
+  Reveal.on('fragmenthidden', updateTimeline);
+  Reveal.on('slidechanged', e => { stopCounters(e.previousSlide); stopStrips(e.previousSlide); startCounters(e.currentSlide); cfgIntro(e.currentSlide); startStrips(e.currentSlide); trajIntro(e.currentSlide); updateTimeline(); });
 </script>
 </body>
 </html>

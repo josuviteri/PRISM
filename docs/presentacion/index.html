@@ -170,7 +170,7 @@
     .takeaways .card { padding: 0.4em 0.9em; }
     .takeaways .card p { font-size: 0.55em; margin: 0; }
 
-    /* ===== Diapos 9 y 10 · Muestras: denoising ===== */
+    /* ===== Diapo 9 · Muestras: denoising ===== */
     .frame { position: relative; border-radius: 8px; overflow: hidden; line-height: 0; }
     .frame::after {
       content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: overlay;
@@ -185,6 +185,14 @@
       animation-delay: calc(var(--i, 0) * 650ms + 300ms);
     }
     .tchip { position: absolute; top: 8px; left: 8px; z-index: 2; line-height: 1; font-size: 0.5em; font-family: ui-monospace, monospace; color: #fff; background: rgba(15,17,23,.78); border: 1px solid var(--line); padding: .3em .6em; border-radius: 999px; font-variant-numeric: tabular-nums; }
+    /* Diapo 9 · dos filas (MNIST / CIFAR-10) con imágenes cuadradas de tamaño fijo */
+    .srow { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 0.4em; margin-top: 0.15em; }
+    .slabel { font-size: 0.6em; font-weight: 700; color: var(--muted); text-align: left; letter-spacing: .02em; }
+    .sample-grid.sm .frame { width: 252px; margin: 0 auto; }
+    .reveal .sample-grid.sm img { max-height: none; }
+    .reveal section.muestras .kicker { margin-bottom: 0; position: relative; top: -22px; }
+    .reveal section.muestras h2 { margin-bottom: 0.1em; position: relative; top: -22px; }
+    .reveal section.muestras .sample-grid figcaption { margin-top: 0.15em; }
     .sample-grid figcaption .fidchip { display: inline-block; margin-left: .6em; font-size: .8em; color: var(--muted); font-family: ui-monospace, monospace; }
 
     /* ===== Diapo 4 · CFG interactivo ===== */
@@ -537,8 +545,8 @@
           <tr class="f2" style="--i:3"><td><span class="dot f2"></span><code>guided_mnist_ddpm_v0.1</code> (w=3)</td><td class="num"><span data-count="84.2" data-dec="1" data-suffix="k">84,2k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:1"></span></span><span data-count="34.10" data-dec="2">34,10</span></td><td class="num"><span data-count="2.16" data-dec="2">2,16</span></td></tr>
           <tr class="f3" style="--i:4"><td><span class="dot f3"></span><code>guided_dit_mnist_ddpm_v0.1</code> (w=5)</td><td class="num"><span data-count="84.2" data-dec="1" data-suffix="k">84,2k</span></td><td>completo</td><td class="num best"><span class="track"><span class="bar" style="--w:.64"></span></span><span data-count="21.98" data-dec="2">21,98</span></td><td class="num best"><span data-count="3.08" data-dec="2">3,08</span></td></tr>
           <tr class="group" style="--i:5"><td colspan="5">CIFAR-10</td></tr>
-          <tr class="f1" style="--i:6"><td><span class="dot f1"></span><code>cifar_ddpm_v0.3</code></td><td class="num"><span data-count="45.7" data-dec="1" data-suffix="k">45,7k</span></td><td>completo</td><td class="num best"><span class="track"><span class="bar" style="--w:.74"></span></span><span data-count="41.24" data-dec="2">41,24</span></td><td class="num best"><span data-count="6.94" data-dec="2">6,94</span></td></tr>
-          <tr class="f2" style="--i:7"><td><span class="dot f2"></span><code>guided_cifar_ddpm_v0.1</code> (w=2)</td><td class="num"><span data-count="52.7" data-dec="1" data-suffix="k">52,7k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:.77"></span></span><span data-count="42.62" data-dec="2">42,62</span></td><td class="num"><span data-count="6.72" data-dec="2">6,72</span></td></tr>
+          <tr class="f1" style="--i:6"><td><span class="dot f1"></span><code>cifar_ddpm_v0.3</code></td><td class="num"><span data-count="45.7" data-dec="1" data-suffix="k">45,7k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:.74"></span></span><span data-count="41.24" data-dec="2">41,24</span></td><td class="num"><span data-count="6.94" data-dec="2">6,94</span></td></tr>
+          <tr class="f2" style="--i:7"><td><span class="dot f2"></span><code>guided_cifar_ddpm_v0.1</code> (w=2)</td><td class="num"><span data-count="52.7" data-dec="1" data-suffix="k">52,7k</span></td><td>completo</td><td class="num best"><span class="track"><span class="bar" style="--w:.65"></span></span><span data-count="36.04" data-dec="2">36,04</span></td><td class="num best"><span data-count="8.28" data-dec="2">8,28</span></td></tr>
           <tr class="f3" style="--i:8"><td><span class="dot f3"></span><code>guided_dit_cifar10_ddpm_v0.1</code> (w=3)</td><td class="num"><span data-count="52.6" data-dec="1" data-suffix="k">52,6k</span></td><td>completo</td><td class="num"><span class="track"><span class="bar" style="--w:1"></span></span><span data-count="55.40" data-dec="2">55,40</span></td><td class="num"><span data-count="6.56" data-dec="2">6,56</span></td></tr>
         </tbody>
       </table>
@@ -548,7 +556,7 @@
       </p>
       <div class="takeaways">
         <div class="card f3 fragment"><p><strong>MNIST:</strong> el DiT + CFG baja el FID de 31,3 a 22,0 y sube el IS de 2,1 a 3,1.</p></div>
-        <div class="card f1 fragment"><p><strong>CIFAR-10:</strong> con ~50k pasos el U-Net base queda mejor que el DiT (FID 41,2 frente a 55,4).</p></div>
+        <div class="card f2 fragment"><p><strong>CIFAR-10:</strong> el U-Net + CFG es el mejor (FID 41,2 → 36,0; IS 6,9 → 8,3). Con ~50k pasos el DiT queda por detrás (FID 55,4).</p></div>
       </div>
       <aside class="notes">
         Lejos del DDPM original, que entrenó 800k pasos frente a nuestros ~50k.
@@ -558,31 +566,29 @@
       </aside>
     </section>
 
-    <!-- 8b · Muestras -->
-    <section>
+    <!-- 8b · Muestras (MNIST y CIFAR-10) -->
+    <section class="muestras">
       <p class="kicker">3 · Resultados</p>
-      <h2>Muestras generadas · MNIST</h2>
-      <div class="cols-3 sample-grid">
+      <h2>Muestras generadas</h2>
+      <div class="srow">
+        <div class="slabel">MNIST</div>
+        <div class="cols-3 sample-grid sm">
         <figure style="--i:0"><div class="frame"><img src="../assets/uncond_unet_mnist.png" alt="Muestras de MNIST con U-Net sin guiado"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="300">t = 0</span></div><figcaption><span class="dot f1"></span>U-Net<span class="fidchip">FID 31,34</span></figcaption></figure>
         <figure style="--i:1"><div class="frame"><img src="../assets/guided_unet_mnist.png" alt="Muestras de MNIST con U-Net y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="950">t = 0</span></div><figcaption><span class="dot f2"></span>U-Net + CFG<span class="fidchip">FID 34,10</span></figcaption></figure>
         <figure style="--i:2"><div class="frame"><img src="../assets/guided_dit_mnist.png" alt="Muestras de MNIST con DiT y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="1600">t = 0</span></div><figcaption><span class="dot f3"></span>DiT + CFG<span class="fidchip">FID 21,98</span></figcaption></figure>
+        </div>
       </div>
-      <aside class="notes">
-        Comparación visual de las tres configuraciones en MNIST.
-      </aside>
-    </section>
-
-    <!-- 8c · Muestras CIFAR-10 -->
-    <section>
-      <p class="kicker">3 · Resultados</p>
-      <h2>Muestras generadas · CIFAR-10</h2>
-      <div class="cols-3 sample-grid">
+      <div class="srow">
+        <div class="slabel">CIFAR-10</div>
+        <div class="cols-3 sample-grid sm">
         <figure style="--i:0"><div class="frame"><img src="../assets/uncond_unet.png" alt="Muestras de CIFAR-10 con U-Net sin guiado"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="300">t = 0</span></div><figcaption><span class="dot f1"></span>U-Net<span class="fidchip">FID 41,24</span></figcaption></figure>
-        <figure style="--i:1"><div class="frame"><img src="../assets/guided_unet.png" alt="Muestras de CIFAR-10 con U-Net y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="950">t = 0</span></div><figcaption><span class="dot f2"></span>U-Net + CFG<span class="fidchip">FID 42,62</span></figcaption></figure>
+        <figure style="--i:1"><div class="frame"><img src="../assets/guided_unet.png" alt="Muestras de CIFAR-10 con U-Net y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="950">t = 0</span></div><figcaption><span class="dot f2"></span>U-Net + CFG<span class="fidchip">FID 36,04</span></figcaption></figure>
         <figure style="--i:2"><div class="frame"><img src="../assets/guided_dit.png" alt="Muestras de CIFAR-10 con DiT y CFG"><span class="tchip" data-count="0" data-from="1000" data-dec="0" data-prefix="t = " data-steps="14" data-dur="2600" data-delay="1600">t = 0</span></div><figcaption><span class="dot f3"></span>DiT + CFG<span class="fidchip">FID 55,40</span></figcaption></figure>
+        </div>
       </div>
       <aside class="notes">
-        Comparación visual de las tres configuraciones en CIFAR-10. Con CFG los objetos son más
+        Comparación visual de las tres configuraciones en MNIST (arriba) y CIFAR-10 (abajo).
+        En MNIST el DiT con CFG da los dígitos más limpios. En CIFAR-10, con CFG los objetos son más
         reconocibles; el DiT, con el mismo número de pasos, da muestras más borrosas, coherente con su FID.
       </aside>
     </section>
